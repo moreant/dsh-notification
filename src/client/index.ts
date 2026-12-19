@@ -11,6 +11,8 @@ import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { SnapshotStore } from './snapshot-store.ts'
 // Type-only: the ctx.locale Context merge.
 import type {} from '@deepseek-ai/dsh-client-locale/client'
+// Type-only: the `connection/reset` Events merge.
+import type {} from '@deepseek-ai/dsh-client-connection/client'
 // Type-only: the settings.section SlotMap entry.
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { NotificationSettings, PendingKind } from '../contract.ts'
@@ -114,9 +116,13 @@ interface SessionObservable<T> {
   subscribe(listener: () => void): () => void
 }
 
-/** The Session UI service: pending-interaction facts, in either runtime layout. */
+/**
+ * The Session UI service as older runtimes expose it: `pendingInteractions`
+ * since 0.1.2, and the status table as a plain `sessionStatus` member before
+ * 0.2.2 moved it to the separate `uiSession.sessionStatus` service.
+ */
 interface UiSessionFace extends UiSessionFacts {
-  /** 0.2.x: one observable over running/pending/completion facts per session. */
+  /** Pre-0.2.2: one observable over running/pending/completion facts per session. */
   readonly sessionStatus?: SessionObservable<ReadonlyMap<SessionId, NotificationSessionStatus>>
   /** 0.1.2: a separate pending-interaction observable. */
   readonly pendingInteractions?: SessionObservable<ReadonlyMap<SessionId, { readonly kind: string }>>
@@ -144,6 +150,20 @@ export function apply(ctx: ClientContext): void {
   // single-program build.
   const sessions = ctx.get('sessions') as unknown as SessionsListFace
   const uiSession = ctx.get('uiSession') as unknown as UiSessionFace | undefined
+  // 0.2.2 split the status table off `uiSession` into its own
+  // `uiSession.sessionStatus` service. Reading that member off the traceable
+  // `uiSession` proxy is what Cordis rejects without an `inject` entry, and
+  // the entry cannot be required: this bundle still runs on 0.1.x/0.2.x,
+  // where the member is all there is. Use the documented optional lookup for
+  // the service, falling back to the member only when the layout has it.
+  const statusService = ctx.get('uiSession.sessionStatus') as unknown as
+    SessionObservable<ReadonlyMap<SessionId, NotificationSessionStatus>> | undefined
+  const sessionStatus = statusService
+    ?? (uiSession !== undefined && 'sessionStatus' in uiSession ? uiSession.sessionStatus : undefined)
+  const uiSessionFacts: UiSessionFacts = {
+    sessionStatus,
+    pendingInteractions: uiSession?.pendingInteractions,
+  }
   const slots = (ctx as unknown as { slots: SlotsFace }).slots
   const settings: SnapshotStore<NotificationSettings> = createNotificationSettingsStore()
   const set = (patch: Partial<NotificationSettings>): void => {
@@ -305,7 +325,7 @@ export function apply(ctx: ClientContext): void {
     const observed = new Map<SessionId, { kind: PendingKind | undefined }>()
     const sequences = new Map<SessionId, number>()
     const pendingKind = (state: NotificationSessionListState, id: SessionId): PendingKind | undefined =>
-      pendingKindOf(state, uiSession, id)
+      pendingKindOf(state, uiSessionFacts, id)
     const seed = (state: NotificationSessionListState): void => {
       const live = new Set(state.ids)
       for (const id of state.ids) observed.set(id, { kind: pendingKind(state, id) })
@@ -360,7 +380,7 @@ export function apply(ctx: ClientContext): void {
     // 0.2.x publishes waits through `sessionStatus`; 0.1.2 through
     // `pendingInteractions`. Subscribe to whichever this runtime offers.
     const off = sessions.list.subscribe(run)
-    const offStatus = uiSession?.sessionStatus?.subscribe(run)
+    const offStatus = sessionStatus?.subscribe(run)
     const offPending = uiSession?.pendingInteractions?.subscribe(run)
     return () => { off(); offStatus?.(); offPending?.(); stopReset() }
   }, 'dsh-notification: pending runner')

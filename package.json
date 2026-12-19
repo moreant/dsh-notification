@@ -54,6 +54,7 @@
     "@deepseek-ai/dsh-invariants": "*",
     "@deepseek-ai/dsh-client-runtime": "*",
     "@deepseek-ai/dsh-client-store": "*",
+    "@deepseek-ai/dsh-client-connection": "*",
     "@deepseek-ai/dsh-client-ui-slots": "*",
     "@deepseek-ai/dsh-client-ui-settings": "*",
     "@deepseek-ai/dsh-client-locale": "*",
@@ -78,6 +79,9 @@
     "@deepseek-ai/dsh-client-store": {
       "optional": true
     },
+    "@deepseek-ai/dsh-client-connection": {
+      "optional": true
+    },
     "@deepseek-ai/dsh-client-ui-slots": {
       "optional": true
     },
@@ -97,6 +101,7 @@
     "@deepseek-ai/dsh-session-projection": "link:../dsh/packages/session/session-projection",
     "@deepseek-ai/dsh-invariants": "link:../dsh/packages/runtime-diagnostics/invariants",
     "@deepseek-ai/dsh-client-store": "link:../dsh/packages/client/store",
+    "@deepseek-ai/dsh-client-connection": "link:../dsh/packages/client/connection",
     "@deepseek-ai/dsh-client-ui-slots": "link:../dsh/packages/client/ui-slots",
     "@deepseek-ai/dsh-client-ui-settings": "link:../dsh/packages/client/ui-settings",
     "@deepseek-ai/dsh-client-locale": "link:../dsh/packages/client/locale",

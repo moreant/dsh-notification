@@ -7,8 +7,10 @@
  */
 import { Context } from '@deepseek-ai/cordis'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
-import SessionStore from '@deepseek-ai/dsh-session'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import { buildSessionHeader, type SessionId } from '@deepseek-ai/dsh-session'
 import { createAssistantMessage } from '@deepseek-ai/dsh-llm'
 import { describe, expect, it } from 'vitest'
 import * as plugin from '../src/index.ts'
@@ -21,15 +23,20 @@ describe('dsh-notification host composition', () => {
   it('registers the projection and folds a completed turn', async () => {
     const ctx = new Context()
     await ctx.plugin(TypertRegistry)
+    await ctx.plugin(PersistedSessionDataService)
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjectionRegistry)
     const fiber = ctx.plugin({ inject: plugin.inject, apply: plugin.apply }, { maxBodyChars: 100 })
     await fiber
     const store = ctx.get('sessions') as SessionStore
-    const session = store.create(undefined, { meta: { cwd: '/tmp/dsh-notification' } })
+    const data = await ctx.sessionData.create(buildSessionHeader('session-1' as SessionId, { cwd: '/tmp/dsh-notification' }))
+    await data.flush()
+    const session = store.prepare(data, { mode: 'create' })
+    const release = store.enter(session)
+    store.announce(session)
     session.append('turn/start', { turn: 1 })
     session.append('step/start', { turn: 1, step: 1 })
-    session.append('assistant/message', { turn: 1, step: 1, message: reply('deploy done') }, { surfaceOp: 'append' })
+    session.append('assistant/message', { turn: 1, step: 1, message: reply('deploy done'), stream: [] }, { surfaceOp: 'append' })
     session.append('tool/call', { turn: 1, step: 1, callId: 'c1' as never, name: 'bash', arguments: '{}' })
     session.append('step/end', { turn: 1, step: 1 })
     session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
@@ -37,6 +44,7 @@ describe('dsh-notification host composition', () => {
     const registry = ctx.get('sessionProjections') as SessionProjectionRegistry
     expect(registry.snapshot(session).values.notification).toEqual({ turn: 1, reason: 'completed', body: 'deploy done', tools: ['bash'] })
 
+    release()
     await fiber.dispose()
     expect(registry.snapshot(session).values.notification).toBeUndefined()
   })
@@ -46,4 +54,3 @@ describe('dsh-notification host composition', () => {
     expect(() => plugin.Config({ maxBodyChars: 0 })).toThrow()
   })
 })
-
