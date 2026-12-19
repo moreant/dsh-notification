@@ -14,10 +14,12 @@ client: session list completion reminder (live, dedup) + persisted settings
 ## Install
 
 ```sh
-dsh plugin --profile web add https://github.com/moreant/dsh-notification/archive/refs/tags/v0.1.7.tar.gz
+dsh plugin --profile web add https://github.com/moreant/dsh-notification/archive/refs/tags/v0.1.8.tar.gz
 ```
 
 Restart the web server so the host half and the served client bundle pick up the plugin. The default `dsh web` profile has the required client composition (the session list, the settings shell, and locale).
+
+`0.1.8` fixes the `cannot get property "uiSession.sessionStatus" without inject` failure on Harness 0.3.0-rc.3: `uiSession.sessionStatus` became a separate Cordis service, so the client now resolves the status table with the optional `ctx.get('uiSession.sessionStatus')` lookup (falling back to the older plain `uiSession.sessionStatus` member on 0.1.x/0.2.x) instead of requiring that injection. The `connection/reset` event typing and the host composition fixture now follow the 0.3 client and session-store packages.
 
 `0.1.7` restores the alert for every completion: `0.1.6` gave every completion one shared tag, and Chromium (macOS in particular) treats a later same-tag notification as a **silent replacement** — the entry in Notification Center is rewritten in place, with no banner and no sound (`renotify` is ignored on macOS), which reads as notifications arriving late or not at all. Each completion now carries its own tag (the system treats it as new and alerts), and the plugin withdraws the previous completion from its delivery ledger right before showing the next one, so Notification Center still keeps a single entry.
 

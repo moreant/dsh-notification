@@ -14,10 +14,12 @@ client: 会话列表完成提醒（实时、去重）+ 持久化设置
 ## 安装
 
 ```sh
-dsh plugin --profile web add https://github.com/moreant/dsh-notification/archive/refs/tags/v0.1.7.tar.gz
+dsh plugin --profile web add https://github.com/moreant/dsh-notification/archive/refs/tags/v0.1.8.tar.gz
 ```
 
 随后重启 web 服务以加载 host 半部分与新的 client bundle。默认的 `dsh web` profile 已包含所需 client 组合（会话列表、设置外壳、locale）。
+
+`0.1.8` 修复 Harness 0.3.0-rc.3 上的 `cannot get property "uiSession.sessionStatus" without inject` 报错：`uiSession.sessionStatus` 已成为独立的 Cordis 服务，客户端改用可选服务查询 `ctx.get('uiSession.sessionStatus')`（并在 0.1.x/0.2.x 上回退到旧的 `uiSession.sessionStatus` 成员）来解析状态表，不再要求把它写进 `inject`。同时同步 `connection/reset` 事件类型导入与 0.3 的会话存储 composition 夹具。
 
 `0.1.7` 修回“第二回合起不再弹提醒”的问题：`0.1.6` 让所有完成通知共用一个 tag，而在 Chromium（尤其是 macOS）上同 tag 的后续通知是**静默替换**——通知中心里的旧条目被改写，但不弹横幅、不发声（`renotify` 在 macOS 上无效），于是看起来像通知迟到或没来。现在每一轮完成都有自己的 tag（系统按新通知处理，正常提醒），显示新通知前先用投递台账撤回上一条完成通知，通知中心仍只保留最新一条。
 
