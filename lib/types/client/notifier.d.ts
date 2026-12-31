@@ -13,9 +13,12 @@ export declare function bodyText(body: string, emptyBody: string): string;
 /**
  * Whether a completion should surface a desktop notification, given the browser
  * permission, the background-only preference, page visibility, and whether
- * the completed session is the one currently in view.
+ * the window actually has focus and the completed session is the one currently
+ * in view. A visible-but-unfocused window (the desktop app keeps
+ * `document.hidden === false` when another application is in front) counts as
+ * out of view: the user is not looking at the app.
  */
-export declare function shouldShow(permission: NotificationPermission, backgroundOnly: boolean, documentHidden: boolean, completedSessionId?: string, currentSessionId?: string): boolean;
+export declare function shouldShow(permission: NotificationPermission, backgroundOnly: boolean, documentHidden: boolean, completedSessionId?: string, currentSessionId?: string, documentFocused?: boolean): boolean;
 /**
  * The tag prefix every completion notification is minted under.
  *

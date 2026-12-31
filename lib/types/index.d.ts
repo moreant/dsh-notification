@@ -6,6 +6,7 @@
  * Notification call all live in the client half (`./client`).
  */
 import type { Context } from '@deepseek-ai/cordis';
+import z from '@deepseek-ai/schemastery';
 /** Cordis plugin name (the Loader entry and client bundle id). */
 export declare const name = "dsh-notification";
 /** Services required before load: the projection registry. */
@@ -20,7 +21,11 @@ export interface Config {
  * The inferred schema type keeps the callable form accepting partial input, so
  * `Config({})` yields the defaults (what the Loader does for compositions).
  */
-export declare const Config: any;
+export declare const Config: z<Schemastery.ObjectS<NoInfer<{
+    maxBodyChars: z<number, number, "defined">;
+}>>, Schemastery.ObjectT<NoInfer<{
+    maxBodyChars: z<number, number, "defined">;
+}>>, "plain">;
 /**
  * Register the `notification` projection unit; the registration is an effect
  * on this plugin's fiber, so unloading removes the key.

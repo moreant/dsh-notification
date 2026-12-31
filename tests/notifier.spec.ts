@@ -56,6 +56,11 @@ describe('shouldShow', () => {
     expect(shouldShow('granted', true, false, 'session-a', 'session-b')).toBe(true)
     expect(shouldShow('granted', true, false, 'session-a', undefined)).toBe(true)
   })
+
+  it('notifies the viewed session when the window is unfocused', () => {
+    expect(shouldShow('granted', true, false, 'session-a', 'session-a', false)).toBe(true)
+    expect(shouldShow('granted', true, false, 'session-a', 'session-a', true)).toBe(false)
+  })
 })
 
 describe('notificationTag', () => {

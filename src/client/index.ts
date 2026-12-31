@@ -237,6 +237,11 @@ export function apply(ctx: ClientContext): void {
     const current = settings.getSnapshot()
     return current.enabled && current.clearOnLock
   }
+  // The desktop window stays visible (document.hidden === false) when another
+  // application takes focus, so looking at the app requires actual document
+  // focus; an unfocused window is treated as out of view.
+  const documentFocused = (): boolean =>
+    typeof document.hasFocus === 'function' ? document.hasFocus() : true
   // The desktop power service is optional: a stock web client has no
   // `crucible.power`, and `beforeunload` then remains the only hook.
   const power = globalThis.crucible?.power
@@ -273,6 +278,7 @@ export function apply(ctx: ClientContext): void {
     const off = sessions.list.subscribe(() => {
       const state = sessions.list.getSnapshot()
       const current = settings.getSnapshot()
+      const focused = documentFocused()
       for (const id of state.ids) {
         const summary = state.byId[id]
         if (summary === undefined) continue
@@ -288,11 +294,11 @@ export function apply(ctx: ClientContext): void {
         }
         const permission = notificationsApi()?.permission ?? 'denied'
         const viewed = viewedSession(state, id)
-        const showIt = shouldShow(permission, current.backgroundOnly, document.hidden, id, viewed)
+        const showIt = shouldShow(permission, current.backgroundOnly, document.hidden, id, viewed, focused)
         console.info(
           `[dsh-notification] turn ${nextTurn} ${id}: reason=${plan.reason} show=${showIt}`
           + ` (permission=${permission} backgroundOnly=${current.backgroundOnly}`
-          + ` hidden=${document.hidden} viewed=${String(viewed)})`,
+          + ` hidden=${document.hidden} focused=${focused} viewed=${String(viewed)})`,
         )
         if (showIt) {
           // One completion slot: withdraw the previous completion first. Every
@@ -345,6 +351,7 @@ export function apply(ctx: ClientContext): void {
     const run = (): void => {
       const state = sessions.list.getSnapshot()
       const current = settings.getSnapshot()
+      const focused = documentFocused()
       for (const id of state.ids) {
         const summary = state.byId[id]
         if (summary === undefined) continue
@@ -365,7 +372,7 @@ export function apply(ctx: ClientContext): void {
         )
         if (plan === null) continue
         const permission = notificationsApi()?.permission ?? 'denied'
-        const showIt = shouldShow(permission, current.backgroundOnly, document.hidden, id, viewedSession(state, id))
+        const showIt = shouldShow(permission, current.backgroundOnly, document.hidden, id, viewedSession(state, id), focused)
         if (showIt) {
           show(
             t(pendingTitleKey(plan.kind)),

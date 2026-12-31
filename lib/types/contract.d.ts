@@ -62,7 +62,7 @@ export interface NotificationSettings {
     readonly rules: NotificationRule[];
     /** When true, the browser keeps the notification until the user dismisses it. */
     readonly requireInteraction: boolean;
-    /** When true, only notify while the page is hidden (the tab is not focused). */
+    /** When true, suppress a notification only while the completed session is in view on a visible, focused page. */
     readonly backgroundOnly: boolean;
     /**
      * When true, notifications are withdrawn before the screen suspends or the
